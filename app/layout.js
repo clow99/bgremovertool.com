@@ -1,6 +1,7 @@
 import './globals.css'
 import Providers from '@/components/Providers'
 import { Inter } from 'next/font/google'
+import Script from 'next/script'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -14,6 +15,15 @@ export const metadata = {
 export default function RootLayout({ children }) {
 	return (
 		<html lang="en" suppressHydrationWarning>
+			<head>
+				<Script
+					async
+					defer
+					src="https://your-umami-instance.com/script.js"
+					data-website-id="4a24784c-8907-40a4-b65f-749f466a0584"
+					strategy="afterInteractive"
+				/>
+			</head>
 			<body className={inter.className}>
 				<Providers>{children}</Providers>
 			</body>

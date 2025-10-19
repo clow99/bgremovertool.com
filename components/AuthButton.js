@@ -50,7 +50,10 @@ export default function AuthButton() {
   if (!session) {
     return (
       <button
-        onClick={() => signIn('google')}
+        onClick={() => {
+          if (window.umami) window.umami.track('sign-in-clicked')
+          signIn('google')
+        }}
         className="rounded-full bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400"
       >
         Sign in with Google
@@ -104,7 +107,10 @@ export default function AuthButton() {
               Settings
             </a>
             <button
-              onClick={() => signOut()}
+              onClick={() => {
+                if (window.umami) window.umami.track('sign-out')
+                signOut()
+              }}
               className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm text-rose-300 transition hover:bg-rose-500/10 hover:text-rose-200"
               role="menuitem"
             >

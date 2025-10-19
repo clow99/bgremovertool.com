@@ -29,6 +29,9 @@ export default function UploadWidget() {
     setFullError('')
     if (!file) return
     setLoading(true)
+    
+    if (window.umami) window.umami.track('background-removal-started')
+    
     try {
       const form = new FormData()
       form.append('file', file)
@@ -42,7 +45,10 @@ export default function UploadWidget() {
       }
       const url = URL.createObjectURL(blob)
       setPreviewUrl(url)
+      
+      if (window.umami) window.umami.track('background-removal-success')
     } catch (err) {
+      if (window.umami) window.umami.track('background-removal-error')
       setError(err.message || 'Error')
     } finally {
       setLoading(false)
@@ -53,11 +59,15 @@ export default function UploadWidget() {
     if (!file) return
     setFullError('')
     setFullLoading(true)
+    
+    if (window.umami) window.umami.track('full-quality-download-started')
+    
     try {
       const form = new FormData()
       form.append('file', file)
       const res = await fetch('/api/remove-bg?quality=full', { method: 'POST', body: form })
       if (res.status === 402) {
+        if (window.umami) window.umami.track('insufficient-credits')
         setFullError('You need credits to download the full-quality image.')
         return
       }
@@ -73,7 +83,10 @@ export default function UploadWidget() {
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
+      
+      if (window.umami) window.umami.track('full-quality-download-success')
     } catch (err) {
+      if (window.umami) window.umami.track('full-quality-download-error')
       setFullError(err.message || 'Error generating full-quality download')
     } finally {
       setFullLoading(false)
@@ -103,7 +116,14 @@ export default function UploadWidget() {
             />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <a href={previewUrl} download="bgremover-preview.png" className="underline text-sm text-gray-900 dark:text-gray-100">
+            <a 
+              href={previewUrl} 
+              download="bgremover-preview.png" 
+              className="underline text-sm text-gray-900 dark:text-gray-100"
+              onClick={() => {
+                if (window.umami) window.umami.track('preview-download')
+              }}
+            >
               Download preview (500px)
             </a>
             <button

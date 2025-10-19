@@ -65,11 +65,13 @@ export default function MultiUploadDropzone() {
 
 			if (status !== 'authenticated') {
 				setMessage('Sign in with Google to use your 20 free removals.')
+				if (window.umami) window.umami.track('upload-requires-signin')
 				signIn('google', { callbackUrl: '/upload' })
 				return
 			}
 
 			setMessage('')
+			if (window.umami) window.umami.track('batch-upload-started', { count: files.length })
 			addUploads(files)
 			router.push('/upload')
 		},

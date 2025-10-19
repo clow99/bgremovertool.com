@@ -41,6 +41,9 @@ export default function SubscribeButton({
     if (status === 'loading') return
     setStatus('loading')
     setErrorMessage('')
+    
+    if (window.umami) window.umami.track('subscription-clicked', { plan: priceKey })
+    
     try {
       const response = await fetch('/api/create-checkout-session', {
         method: 'POST',
@@ -57,6 +60,7 @@ export default function SubscribeButton({
         throw new Error(data?.error || 'Unable to start checkout right now.')
       }
       if (data?.url) {
+        if (window.umami) window.umami.track('checkout-redirect', { plan: priceKey })
         window.location.href = data.url
         return
       }
@@ -68,12 +72,14 @@ export default function SubscribeButton({
           window.dispatchEvent(new CustomEvent('concurrency:update', { detail: data.concurrencyEnabled }))
         }
         window.dispatchEvent(new CustomEvent('credits:refresh'))
+        if (window.umami) window.umami.track('credits-purchased', { plan: priceKey })
         setStatus('success')
         return
       }
       throw new Error('Unexpected checkout response.')
     } catch (error) {
       console.error(error)
+      if (window.umami) window.umami.track('checkout-error', { plan: priceKey })
       setErrorMessage(error.message || 'Unable to start checkout right now.')
       setStatus('error')
     }
