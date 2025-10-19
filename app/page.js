@@ -54,17 +54,17 @@ const beforeAfterExamples = [
   {
     before: "/happy-woman-hold-hand-megaphone-min.jpg",
     after: "/happy-woman-hold-hand-megaphone-min-nobg.png",
-    alt: "Woman with megaphone"
+    alt: "Woman with megaphone",
   },
   {
     before: "/medium-shot-man-holding-megaphone-min.jpg",
     after: "/medium-shot-man-holding-megaphone-min-nobg.png",
-    alt: "Man holding megaphone"
+    alt: "Man holding megaphone",
   },
   {
     before: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy-min.jpg",
     after: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy-min-nobg.png",
-    alt: "Portrait photo"
+    alt: "Portrait photo",
   },
 ];
 
@@ -403,8 +403,9 @@ export default function HomePage() {
                 See the magic in action
               </h2>
               <p className="text-base text-slate-300">
-                Drag the slider to compare the original image with the background removed. 
-                Notice how our AI preserves fine details like hair and edges perfectly.
+                Drag the slider to compare the original image with the
+                background removed. Notice how our AI preserves fine details
+                like hair and edges perfectly.
               </p>
             </div>
 

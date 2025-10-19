@@ -1,72 +1,77 @@
 <!DOCTYPE html>
 <html>
-<head>
+  <head>
     <title>Test Transparency</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            padding: 20px;
-            background: #333;
-        }
-        .container {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-        }
-        .image-box {
-            background: #fff;
-            border-radius: 8px;
-            padding: 20px;
-        }
-        .image-box h3 {
-            margin: 0 0 10px 0;
-            font-size: 14px;
-        }
-        .checkerboard {
-            background-image: 
-                linear-gradient(45deg, #ccc 25%, transparent 25%),
-                linear-gradient(-45deg, #ccc 25%, transparent 25%),
-                linear-gradient(45deg, transparent 75%, #ccc 75%),
-                linear-gradient(-45deg, transparent 75%, #ccc 75%);
-            background-size: 20px 20px;
-            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
-            padding: 10px;
-            border-radius: 4px;
-        }
-        img {
-            width: 100%;
-            height: auto;
-            display: block;
-        }
+      body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+        background: #333;
+      }
+      .container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+      }
+      .image-box {
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+      }
+      .image-box h3 {
+        margin: 0 0 10px 0;
+        font-size: 14px;
+      }
+      .checkerboard {
+        background-image: linear-gradient(45deg, #ccc 25%, transparent 25%),
+          linear-gradient(-45deg, #ccc 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #ccc 75%),
+          linear-gradient(-45deg, transparent 75%, #ccc 75%);
+        background-size: 20px 20px;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        padding: 10px;
+        border-radius: 4px;
+      }
+      img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
     </style>
-</head>
-<body>
-    <h1 style="color: white;">Background Removal Test</h1>
+  </head>
+  <body>
+    <h1 style="color: white">Background Removal Test</h1>
     <div class="container">
-        <div class="image-box">
-            <h3>Original (happy-woman-hold-hand-megaphone.jpg)</h3>
-            <div class="checkerboard">
-                <img src="happy-woman-hold-hand-megaphone.jpg" alt="Original">
-            </div>
+      <div class="image-box">
+        <h3>Original (happy-woman-hold-hand-megaphone.jpg)</h3>
+        <div class="checkerboard">
+          <img src="happy-woman-hold-hand-megaphone.jpg" alt="Original" />
         </div>
-        <div class="image-box">
-            <h3>Processed (happy-woman-hold-hand-megaphone-nobg.png)</h3>
-            <div class="checkerboard">
-                <img src="happy-woman-hold-hand-megaphone-nobg.png" alt="No Background">
-            </div>
+      </div>
+      <div class="image-box">
+        <h3>Processed (happy-woman-hold-hand-megaphone-nobg.png)</h3>
+        <div class="checkerboard">
+          <img
+            src="happy-woman-hold-hand-megaphone-nobg.png"
+            alt="No Background"
+          />
         </div>
-        <div class="image-box">
-            <h3>Original (medium-shot-man-holding-megaphone.jpg)</h3>
-            <div class="checkerboard">
-                <img src="medium-shot-man-holding-megaphone.jpg" alt="Original">
-            </div>
+      </div>
+      <div class="image-box">
+        <h3>Original (medium-shot-man-holding-megaphone.jpg)</h3>
+        <div class="checkerboard">
+          <img src="medium-shot-man-holding-megaphone.jpg" alt="Original" />
         </div>
-        <div class="image-box">
-            <h3>Processed (medium-shot-man-holding-megaphone-nobg.png)</h3>
-            <div class="checkerboard">
-                <img src="medium-shot-man-holding-megaphone-nobg.png" alt="No Background">
-            </div>
+      </div>
+      <div class="image-box">
+        <h3>Processed (medium-shot-man-holding-megaphone-nobg.png)</h3>
+        <div class="checkerboard">
+          <img
+            src="medium-shot-man-holding-megaphone-nobg.png"
+            alt="No Background"
+          />
         </div>
+      </div>
     </div>
-</body>
+  </body>
 </html>

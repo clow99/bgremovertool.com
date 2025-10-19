@@ -3,7 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 
-export default function BeforeAfterSlider({ beforeImage, afterImage, alt = "Before and After" }) {
+export default function BeforeAfterSlider({
+  beforeImage,
+  afterImage,
+  alt = "Before and After",
+}) {
   const [sliderPosition, setSliderPosition] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -11,7 +15,9 @@ export default function BeforeAfterSlider({ beforeImage, afterImage, alt = "Befo
     if (!isDragging && e.type !== "click") return;
 
     const container = e.currentTarget.getBoundingClientRect();
-    const x = (e.type.includes("mouse") ? e.clientX : e.touches[0].clientX) - container.left;
+    const x =
+      (e.type.includes("mouse") ? e.clientX : e.touches[0].clientX) -
+      container.left;
     const percentage = Math.max(0, Math.min(100, (x / container.width) * 100));
     setSliderPosition(percentage);
   };
@@ -47,7 +53,8 @@ export default function BeforeAfterSlider({ beforeImage, afterImage, alt = "Befo
         style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
       >
         {/* Checkered background for transparency */}
-        <div className="absolute inset-0 bg-white" 
+        <div
+          className="absolute inset-0 bg-white"
           style={{
             backgroundImage: `
               linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
@@ -55,8 +62,8 @@ export default function BeforeAfterSlider({ beforeImage, afterImage, alt = "Befo
               linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
               linear-gradient(-45deg, transparent 75%, #e5e7eb 75%)
             `,
-            backgroundSize: '20px 20px',
-            backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px'
+            backgroundSize: "20px 20px",
+            backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
           }}
         />
         <Image
