@@ -62,9 +62,9 @@ const beforeAfterExamples = [
     alt: "Man holding megaphone"
   },
   {
-    before: "/heavy-excavator-digging-day-light.jpg",
-    after: "/heavy-excavator-digging-day-light-nobg.png",
-    alt: "Heavy excavator"
+    before: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy.jpg",
+    after: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy-nobg.png",
+    alt: "Portrait photo"
   },
 ];
 
