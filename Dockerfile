@@ -32,7 +32,7 @@ RUN npm config set registry https://registry.npmjs.org/ \
  && ONNXRUNTIME_BUILD=cpu npm ci --no-audit --no-fund
 
 COPY . .
-RUN npm run build
+RUN npm run build && npm cache clean --force
 
 # Stage 2: Production image with pm2, nginx, and sendmail
 FROM ubuntu:24.04
@@ -61,7 +61,8 @@ RUN apt-get update \
     && apt-get install -y --fix-missing tzdata \
     && ln -snf /usr/share/zoneinfo/America/Toronto /etc/localtime \
     && echo "America/Toronto" > /etc/timezone \
-    && dpkg-reconfigure -f noninteractive tzdata
+    && dpkg-reconfigure -f noninteractive tzdata \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 # Copy the Next.js build from the builder stage
 WORKDIR /app
@@ -75,7 +76,8 @@ RUN npm config set registry https://registry.npmjs.org/ \
     && npm config set fetch-retry-factor 2 \
     && npm config set fetch-retry-maxtimeout 120000 \
     && npm config set fetch-retry-mintimeout 20000 \
-    && ONNXRUNTIME_BUILD=cpu npm ci --production --no-audit --no-fund
+    && ONNXRUNTIME_BUILD=cpu npm ci --production --no-audit --no-fund \
+    && npm cache clean --force
 
 # Copy build artifacts and necessary files
 COPY --from=builder /app/.next ./.next
