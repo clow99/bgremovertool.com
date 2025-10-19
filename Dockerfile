@@ -65,7 +65,15 @@ RUN apt-get update \
 
 # Copy the Next.js build from the builder stage
 WORKDIR /app
-COPY --from=builder /app ./
+
+# Copy only necessary files from builder (not node_modules)
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/next.config.mjs ./
+COPY --from=builder /app/middleware.js ./
+COPY --from=builder /app/node_modules ./node_modules
 
 # Remove the default Nginx configuration
 RUN rm /etc/nginx/sites-available/default \
