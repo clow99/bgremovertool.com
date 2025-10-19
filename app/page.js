@@ -52,18 +52,18 @@ const stats = [
 
 const beforeAfterExamples = [
   {
-    before: "/happy-woman-hold-hand-megaphone.jpg",
-    after: "/happy-woman-hold-hand-megaphone-nobg.png",
+    before: "/happy-woman-hold-hand-megaphone-min.jpg",
+    after: "/happy-woman-hold-hand-megaphone-min-nobg.png",
     alt: "Woman with megaphone"
   },
   {
-    before: "/medium-shot-man-holding-megaphone.jpg",
-    after: "/medium-shot-man-holding-megaphone-nobg.png",
+    before: "/medium-shot-man-holding-megaphone-min.jpg",
+    after: "/medium-shot-man-holding-megaphone-min-nobg.png",
     alt: "Man holding megaphone"
   },
   {
-    before: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy.jpg",
-    after: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy-nobg.png",
+    before: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy-min.jpg",
+    after: "/photo-de6544bf-5ebd-4c31-92be-72cc866a52e7 - Copy-min-nobg.png",
     alt: "Portrait photo"
   },
 ];
