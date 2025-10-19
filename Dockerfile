@@ -85,8 +85,8 @@ set -e\n\
 # Start nginx in the background\n\
 nginx\n\
 \n\
-# Start Next.js with PM2 in foreground mode\n\
-exec pm2-runtime start npm --name nextjs -- run start\n\
+# Start Next.js on port 3001 with PM2 in foreground mode\n\
+exec pm2-runtime start npm --name nextjs -- run start -- -p 3001\n\
 ' > /start.sh && chmod +x /start.sh
 
 # Start services
