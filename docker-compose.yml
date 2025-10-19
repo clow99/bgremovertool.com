@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bgremover
+    container_name: bgremover
+    restart: unless-stopped
+    ports:
+      - "8073:3000"
+    volumes:
+      - /usr/share/nginx/:/etc/nginx/ssl/:ro
