@@ -66,14 +66,23 @@ RUN apt-get update \
 # Copy the Next.js build from the builder stage
 WORKDIR /app
 
-# Copy only necessary files from builder (not node_modules)
+# Copy package files first
 COPY --from=builder /app/package*.json ./
+
+# Install ONLY production dependencies in the final image
+RUN npm config set registry https://registry.npmjs.org/ \
+    && npm config set fetch-retries 5 \
+    && npm config set fetch-retry-factor 2 \
+    && npm config set fetch-retry-maxtimeout 120000 \
+    && npm config set fetch-retry-mintimeout 20000 \
+    && ONNXRUNTIME_BUILD=cpu npm ci --production --no-audit --no-fund
+
+# Copy build artifacts and necessary files
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/next.config.mjs ./
 COPY --from=builder /app/middleware.js ./
-COPY --from=builder /app/node_modules ./node_modules
 
 # Remove the default Nginx configuration
 RUN rm /etc/nginx/sites-available/default \
