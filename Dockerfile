@@ -78,5 +78,16 @@ RUN ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default
 # Expose the application port
 EXPOSE 3000
 
-# Start pm2 for Next.js and Nginx
-CMD ["sh", "-c", "pm2 start npm --name 'nextjs' -- run start && nginx -g 'daemon off;'"]
+# Create a startup script
+RUN echo '#!/bin/bash\n\
+set -e\n\
+\n\
+# Start nginx in the background\n\
+nginx\n\
+\n\
+# Start Next.js with PM2 in foreground mode\n\
+exec pm2-runtime start npm --name nextjs -- run start\n\
+' > /start.sh && chmod +x /start.sh
+
+# Start services
+CMD ["/start.sh"]
