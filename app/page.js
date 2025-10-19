@@ -241,7 +241,7 @@ export default function HomePage() {
 
 									<div className="space-y-6">
 										<h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] text-white sm:text-5xl lg:text-[56px]">
-											Make every product photo <span className="bg-gradient-to-r from-indigo-400 via-sky-300 to-emerald-300 bg-clip-text text-transparent">shoppable</span> in seconds.
+											Make every product photo <span className="bg-gradient-to-r from-indigo-400 via-sky-300 to-emerald-300 bg-clip-text font-bold text-transparent [-webkit-background-clip:text] [-webkit-text-fill-color:transparent]">shoppable</span> in seconds.
 										</h1>
 										<p className="max-w-2xl text-lg text-slate-200">
 											BGRemover cleans edges, restores realistic lighting, and suggests on-brand backgrounds so your next collection goes live without manual retouching.

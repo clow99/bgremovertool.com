@@ -47,4 +47,10 @@
 		background-position: center;
 		background-size: 48px 48px;
 	}
+
+	/* Ensure gradient text works across browsers */
+	.bg-clip-text {
+		-webkit-background-clip: text;
+		background-clip: text;
+	}
 }
