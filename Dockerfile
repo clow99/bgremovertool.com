@@ -1,10 +1,10 @@
 # Stage 1: Build the Next.js app
 FROM ubuntu:24.04 AS builder
 
-# Install Node.js and sendmail
+# Install Node.js (20.x) and sendmail
 RUN apt-get update \
     && apt-get install -y --fix-missing curl ca-certificates sendmail \
-    && curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
@@ -37,7 +37,7 @@ RUN npm run build && npm cache clean --force
 # Stage 2: Production image with pm2, nginx, and sendmail
 FROM ubuntu:24.04
 
-# Install Node.js, pm2, nginx, and sendmail
+# Install Node.js (20.x), pm2, nginx, and sendmail
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
@@ -50,7 +50,7 @@ ENV http_proxy=$HTTP_PROXY \
 
 RUN apt-get update \
     && apt-get install -y --fix-missing curl ca-certificates sendmail \
-    && curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs nginx \
     && npm install -g pm2 \
     && rm -rf /var/lib/apt/lists/*
