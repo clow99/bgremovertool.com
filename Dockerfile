@@ -19,7 +19,7 @@ ENV http_proxy=$HTTP_PROXY \
     NO_PROXY=$NO_PROXY
 
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package*.json ./
 # Improve npm resilience and optionally honor proxies
 # Set ONNXRUNTIME_BUILD to use CPU-only version (much smaller, no GPU dependencies)
 RUN npm config set registry https://registry.npmjs.org/ \
@@ -29,7 +29,7 @@ RUN npm config set registry https://registry.npmjs.org/ \
  && npm config set fetch-retry-mintimeout 20000 \
  && if [ -n "$HTTP_PROXY" ]; then npm config set proxy "$HTTP_PROXY"; fi \
  && if [ -n "$HTTPS_PROXY" ]; then npm config set https-proxy "$HTTPS_PROXY"; fi \
- && ONNXRUNTIME_BUILD=cpu npm ci --no-audit --no-fund
+ && ONNXRUNTIME_BUILD=cpu npm install --no-audit --no-fund
 
 COPY . .
 RUN npm run build && npm cache clean --force
@@ -76,7 +76,7 @@ RUN npm config set registry https://registry.npmjs.org/ \
     && npm config set fetch-retry-factor 2 \
     && npm config set fetch-retry-maxtimeout 120000 \
     && npm config set fetch-retry-mintimeout 20000 \
-    && ONNXRUNTIME_BUILD=cpu npm ci --production --no-audit --no-fund \
+    && ONNXRUNTIME_BUILD=cpu npm install --omit=dev --no-audit --no-fund \
     && npm cache clean --force
 
 # Copy build artifacts and necessary files
