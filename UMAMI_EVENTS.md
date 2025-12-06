@@ -1,6 +1,6 @@
 # Umami Analytics Events
 
-This document lists all the custom events tracked in the application using Umami Analytics.
+This document lists all the custom events tracked in the application using Umami Analytics. test
 
 ## Authentication Events
 
