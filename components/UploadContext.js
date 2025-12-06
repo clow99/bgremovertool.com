@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 const UploadContext = createContext(null)
 
@@ -42,7 +42,10 @@ function createUploadEntry(file) {
 export function UploadProvider({ children }) {
 	const [uploads, setUploads] = useState([])
 	const uploadsRef = useRef(uploads)
-	uploadsRef.current = uploads
+
+	useEffect(() => {
+		uploadsRef.current = uploads
+	}, [uploads])
 
 	const revokeUrls = useCallback((list) => {
 		list.forEach((item) => {

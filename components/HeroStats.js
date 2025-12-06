@@ -20,12 +20,7 @@ export default function HeroStats({ stats, className }) {
 	const hasAnimated = useRef(false)
 
 	useEffect(() => {
-		setAnimatedValues(stats.map(() => 0))
 		hasAnimated.current = false
-		setIsComplete(false)
-	}, [stats])
-
-	useEffect(() => {
 		const node = containerRef.current
 		if (!node || hasAnimated.current) return
 
@@ -66,6 +61,7 @@ export default function HeroStats({ stats, className }) {
 				entries.forEach((entry) => {
 					if (entry.isIntersecting && !hasAnimated.current) {
 						hasAnimated.current = true
+						setAnimatedValues(stats.map(() => 0))
 						setIsComplete(false)
 						startAnimation()
 					}
