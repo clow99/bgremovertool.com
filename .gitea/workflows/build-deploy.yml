@@ -30,7 +30,7 @@ jobs:
       - name: 📦 Install dependencies
         run: |
           echo "Installing dependencies with npm ci..."
-          npm ci
+          npm install
 
       - name: ✅ Validate dependencies installed
         run: |
