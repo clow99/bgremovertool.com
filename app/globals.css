@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 :root {
   color-scheme: dark;
@@ -14,7 +12,8 @@
   body {
     @apply min-h-screen bg-slate-950 text-slate-100 antialiased;
 
-    background-image: radial-gradient(
+    background-image:
+      radial-gradient(
         circle at 12% -20%,
         rgba(56, 189, 248, 0.18),
         transparent 58%
@@ -25,8 +24,14 @@
         transparent 60%
       ),
       linear-gradient(180deg, #0f172a 0%, #020617 55%, #0b1120 100%);
-    background-position: -120px -180px, calc(100% + 160px) -60px, center;
-    background-size: 1200px 1200px, 1000px 1000px, cover;
+    background-position:
+      -120px -180px,
+      calc(100% + 160px) -60px,
+      center;
+    background-size:
+      1200px 1200px,
+      1000px 1000px,
+      cover;
     background-repeat: no-repeat;
     background-attachment: fixed;
   }
@@ -48,15 +53,14 @@
   }
 
   .glow {
-    box-shadow: 0 0 25px rgba(79, 70, 229, 0.25),
+    box-shadow:
+      0 0 25px rgba(79, 70, 229, 0.25),
       0 0 65px rgba(14, 165, 233, 0.2);
   }
 
   .grid-mask {
-    background-image: linear-gradient(
-        rgba(148, 163, 184, 0.08) 1px,
-        transparent 1px
-      ),
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
       linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
     background-position: center;
     background-size: 48px 48px;
