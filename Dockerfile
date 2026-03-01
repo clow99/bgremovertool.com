@@ -34,10 +34,10 @@ RUN npm config set registry https://registry.npmjs.org/ \
 COPY . .
 RUN npm run build && npm cache clean --force
 
-# Stage 2: Production image with pm2, nginx, and sendmail
+# Stage 2: Production image with nginx and sendmail
 FROM ubuntu:24.04
 
-# Install Node.js (20.x), pm2, nginx, and sendmail
+# Install Node.js (20.x), nginx, and sendmail
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
@@ -52,7 +52,6 @@ RUN apt-get update \
     && apt-get install -y --fix-missing curl ca-certificates sendmail \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs nginx \
-    && npm install -g pm2 \
     && rm -rf /var/lib/apt/lists/*
 
 # Set timezone to America/Toronto
@@ -104,8 +103,8 @@ set -e\n\
 # Start nginx in the background\n\
 nginx\n\
 \n\
-# Start Next.js on port 3001 with PM2 in foreground mode\n\
-exec pm2-runtime start npm --name nextjs -- run start -- -p 3001\n\
+# Start Next.js on port 3001 in the foreground\n\
+exec npm run start -- -p 3001\n\
 ' > /start.sh && chmod +x /start.sh
 
 # Start services
