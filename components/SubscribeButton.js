@@ -73,14 +73,16 @@ export default function SubscribeButton({
       if (data?.success) {
         if (typeof data.creditsRemaining === "number") {
           window.dispatchEvent(
-            new CustomEvent("credits:update", { detail: data.creditsRemaining })
+            new CustomEvent("credits:update", {
+              detail: data.creditsRemaining,
+            }),
           );
         }
         if (typeof data.concurrencyEnabled === "boolean") {
           window.dispatchEvent(
             new CustomEvent("concurrency:update", {
               detail: data.concurrencyEnabled,
-            })
+            }),
           );
         }
         window.dispatchEvent(new CustomEvent("credits:refresh"));

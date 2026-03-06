@@ -652,7 +652,10 @@ export default function HomePage() {
               <Link href="/#faq" className="transition hover:text-slate-300">
                 FAQ
               </Link>
-              <Link href="/#pricing" className="transition hover:text-slate-300">
+              <Link
+                href="/#pricing"
+                className="transition hover:text-slate-300"
+              >
                 Pricing
               </Link>
             </div>

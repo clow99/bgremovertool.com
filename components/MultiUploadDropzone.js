@@ -52,7 +52,7 @@ export default function MultiUploadDropzone() {
 
       return accepted;
     },
-    [uploads.length]
+    [uploads.length],
   );
 
   const handleAccepted = useCallback(
@@ -70,7 +70,9 @@ export default function MultiUploadDropzone() {
           await persistUploadsForRedirect(files);
         } catch (error) {
           console.error("Failed to preserve uploads before sign-in", error);
-          setMessage("We couldn't keep those files ready for sign-in. Please try again.");
+          setMessage(
+            "We couldn't keep those files ready for sign-in. Please try again.",
+          );
           return;
         }
         signIn("google", { callbackUrl: "/upload" });
@@ -83,7 +85,7 @@ export default function MultiUploadDropzone() {
       addUploads(files);
       router.push("/upload");
     },
-    [addUploads, persistUploadsForRedirect, router, status]
+    [addUploads, persistUploadsForRedirect, router, status],
   );
 
   const handleDragOver = useCallback(
@@ -92,7 +94,7 @@ export default function MultiUploadDropzone() {
       event.stopPropagation();
       if (!isDragging) setIsDragging(true);
     },
-    [isDragging]
+    [isDragging],
   );
 
   const handleDragLeave = useCallback((event) => {
@@ -110,7 +112,7 @@ export default function MultiUploadDropzone() {
       const files = buildFiles(event.dataTransfer?.files);
       handleAccepted(files);
     },
-    [buildFiles, handleAccepted]
+    [buildFiles, handleAccepted],
   );
 
   const handleFileInputChange = useCallback(
@@ -119,7 +121,7 @@ export default function MultiUploadDropzone() {
       handleAccepted(files);
       event.target.value = "";
     },
-    [buildFiles, handleAccepted]
+    [buildFiles, handleAccepted],
   );
 
   const handleBrowseClick = useCallback(() => {

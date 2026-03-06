@@ -140,7 +140,7 @@ export default function SiteHeader() {
 
   const lastUsageLabel = useMemo(
     () => formatLastUsage(creditInfo.lastRemovalAt),
-    [creditInfo.lastRemovalAt, formatLastUsage]
+    [creditInfo.lastRemovalAt, formatLastUsage],
   );
 
   return (
