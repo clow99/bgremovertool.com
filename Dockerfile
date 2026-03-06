@@ -83,7 +83,7 @@ COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/next.config.mjs ./
-COPY --from=builder /app/middleware.js ./
+COPY --from=builder /app/proxy.js ./
 
 # Remove the default Nginx configuration
 RUN rm /etc/nginx/sites-available/default \
