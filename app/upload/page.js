@@ -61,6 +61,12 @@ const blobToDataUrl = (blob) =>
 		reader.readAsDataURL(blob)
 	})
 
+const getDownloadFileName = (name, format) => {
+	const baseName = sanitizeFileName(name.replace(/\.[^/.]+$/, '')) || 'bgremover-output'
+	const extension = format === 'jpg' ? 'jpg' : 'png'
+	return `${baseName}.${extension}`
+}
+
 export default function UploadSettingsPage() {
 	const router = useRouter()
 	const { uploads, updateUpload, removeUpload, clearUploads } = useUploadContext()
@@ -111,15 +117,6 @@ export default function UploadSettingsPage() {
 			broadcastCredits(0)
 		}
 	}, [status, broadcastCredits])
-
-	useEffect(() => {
-		if (uploads.length === 0) {
-			const timeout = setTimeout(() => {
-				router.replace('/#demo')
-			}, 300)
-			return () => clearTimeout(timeout)
-		}
-	}, [uploads.length, router])
 
 	const totalSize = useMemo(() => uploads.reduce((sum, item) => sum + item.size, 0), [uploads])
 
@@ -275,9 +272,11 @@ export default function UploadSettingsPage() {
 				<SiteHeader />
 				<main className="flex min-h-[60vh] flex-col items-center justify-center gap-6 py-24 text-center text-slate-300">
 					<p>No images queued yet.</p>
-					<p className="max-w-sm text-sm text-slate-400">Sign in to use your 20 free credits, then upgrade when you need more.</p>
+					<p className="max-w-md text-sm text-slate-400">
+						Choose JPG or PNG files from the landing page and we&apos;ll keep them ready here while you sign in and process them.
+					</p>
 					<Link href="/#demo" className="rounded-full border border-white/20 px-5 py-2 text-sm font-semibold text-white transition hover:border-white/40">
-						Back to upload
+						Choose images
 					</Link>
 				</main>
 				{editingUpload && (
@@ -461,7 +460,7 @@ export default function UploadSettingsPage() {
 									<>
 										<a
 											href={upload.resultUrl}
-											download={`${sanitizeFileName(upload.name.replace(/\.[^/.]+$/, '')) || 'bgremover-output'}-${upload.settings.format}`}
+											download={getDownloadFileName(upload.name, upload.settings.format)}
 											className="rounded-full bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-900 transition hover:bg-emerald-400"
 										>
 											Download result

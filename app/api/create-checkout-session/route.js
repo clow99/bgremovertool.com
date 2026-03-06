@@ -5,6 +5,8 @@ import stripe from '@/lib/stripe'
 import { getCheckoutPlan } from '@/lib/checkoutPlans'
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
+const CHECKOUT_UNAVAILABLE_MESSAGE =
+  'Checkout is temporarily unavailable. Please contact support if you need credits right away.'
 
 export async function POST(request) {
   const session = await getServerSession(authOptions)
@@ -29,12 +31,10 @@ export async function POST(request) {
   if (!plan) {
     return new Response(JSON.stringify({ error: 'Plan unavailable' }), { status: 400, headers: JSON_HEADERS })
   }
-  const isConcurrencyAddon = plan.key === 'concurrency-addon'
 
   const [userRows] = await pool.query(
-    `SELECT u.id, u.email, u.name, u.concurrency_enabled, COALESCE(c.balance, 0) AS credits
+    `SELECT u.id, u.email, u.name
      FROM users u
-     LEFT JOIN credits c ON c.user_id = u.id
      WHERE u.email=?
      LIMIT 1`,
     [session.user.email]
@@ -48,39 +48,15 @@ export async function POST(request) {
   const hasPriceId = Boolean(plan.priceId)
 
   if (!hasStripeCredentials || !hasPriceId) {
-    const creditsToAdd = Number(plan.credits || 0)
-    let creditsRemaining = Number(user.credits ?? 0)
-    let concurrencyEnabled = Boolean(user.concurrency_enabled)
-    if (creditsToAdd > 0) {
-      await pool.query(
-        'INSERT INTO credits (user_id, balance) VALUES (?, ?) ON DUPLICATE KEY UPDATE balance = balance + VALUES(balance)',
-        [user.id, creditsToAdd]
-      )
-    }
-    if (isConcurrencyAddon && !concurrencyEnabled) {
-      await pool.query('UPDATE users SET concurrency_enabled = 1 WHERE id=?', [user.id])
-    }
-    if (creditsToAdd > 0 || isConcurrencyAddon) {
-      const [creditRows] = await pool.query(
-        `SELECT COALESCE(c.balance, 0) AS balance, u.concurrency_enabled
-         FROM users u
-         LEFT JOIN credits c ON c.user_id = u.id
-         WHERE u.id=?
-         LIMIT 1`,
-        [user.id]
-      )
-      creditsRemaining = Number(creditRows?.[0]?.balance ?? creditsRemaining + creditsToAdd)
-      concurrencyEnabled = Boolean(creditRows?.[0]?.concurrency_enabled)
-    }
+    console.error('Checkout requested without complete Stripe billing configuration', {
+      userId: user.id,
+      planKey: plan.key,
+      hasStripeCredentials,
+      hasPriceId
+    })
     return new Response(
-      JSON.stringify({
-        success: true,
-        mode: 'local',
-        creditsAdded: creditsToAdd,
-        creditsRemaining,
-        concurrencyEnabled
-      }),
-      { status: 200, headers: JSON_HEADERS }
+      JSON.stringify({ error: CHECKOUT_UNAVAILABLE_MESSAGE }),
+      { status: 503, headers: JSON_HEADERS }
     )
   }
 

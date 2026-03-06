@@ -4,6 +4,8 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 
 const inter = Inter({ subsets: ["latin"] });
+const umamiScriptUrl = process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL;
+const umamiWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
 
 export const metadata = {
   title: "BGRemover — Remove backgrounds from images instantly",
@@ -44,13 +46,15 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <Script
-          async
-          defer
-          src="https://your-umami-instance.com/script.js"
-          data-website-id="4a24784c-8907-40a4-b65f-749f466a0584"
-          strategy="afterInteractive"
-        />
+        {umamiScriptUrl && umamiWebsiteId ? (
+          <Script
+            async
+            defer
+            src={umamiScriptUrl}
+            data-website-id={umamiWebsiteId}
+            strategy="afterInteractive"
+          />
+        ) : null}
       </head>
       <body className={inter.className}>
         <Providers>{children}</Providers>

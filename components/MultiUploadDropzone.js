@@ -13,7 +13,7 @@ export default function MultiUploadDropzone() {
   const [message, setMessage] = useState("");
   const fileInputRef = useRef(null);
   const router = useRouter();
-  const { uploads, addUploads } = useUploadContext();
+  const { uploads, addUploads, persistUploadsForRedirect } = useUploadContext();
   const { status } = useSession();
 
   const buildFiles = useCallback(
@@ -56,7 +56,7 @@ export default function MultiUploadDropzone() {
   );
 
   const handleAccepted = useCallback(
-    (files) => {
+    async (files) => {
       if (!files.length) return;
       if (status === "loading") {
         setMessage("Hang tight while we check your account…");
@@ -64,8 +64,15 @@ export default function MultiUploadDropzone() {
       }
 
       if (status !== "authenticated") {
-        setMessage("Sign in with Google to use your 20 free removals.");
+        setMessage("Saving your files, then continuing to Google sign-in…");
         if (window.umami) window.umami.track("upload-requires-signin");
+        try {
+          await persistUploadsForRedirect(files);
+        } catch (error) {
+          console.error("Failed to preserve uploads before sign-in", error);
+          setMessage("We couldn't keep those files ready for sign-in. Please try again.");
+          return;
+        }
         signIn("google", { callbackUrl: "/upload" });
         return;
       }
@@ -76,7 +83,7 @@ export default function MultiUploadDropzone() {
       addUploads(files);
       router.push("/upload");
     },
-    [addUploads, router, status]
+    [addUploads, persistUploadsForRedirect, router, status]
   );
 
   const handleDragOver = useCallback(

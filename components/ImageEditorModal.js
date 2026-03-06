@@ -1,7 +1,5 @@
 "use client"
 
-/* eslint-disable @next/next/no-img-element */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -33,14 +31,6 @@ function drawImageToCanvas(image, width, height) {
 	return ctx.getImageData(0, 0, width, height)
 }
 
-function summarizeSourceValue(value) {
-	if (!value) return 'null'
-	if (typeof value !== 'string') return `[${typeof value}]`
-	if (value.startsWith('data:')) return `${value.slice(0, 32)}…`
-	if (value.startsWith('blob:')) return `${value.slice(0, 48)}…`
-	return value.length > 60 ? `${value.slice(0, 57)}…` : value
-}
-
 export default function ImageEditorModal({ upload, onClose, onSave }) {
 	const canvasRef = useRef(null)
 	const ctxRef = useRef(null)
@@ -55,7 +45,6 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
 	const [brushSize, setBrushSize] = useState(DEFAULT_BRUSH)
 	const [isSaving, setIsSaving] = useState(false)
 	const [error, setError] = useState('')
-	const [debugInfo, setDebugInfo] = useState({ attempts: [], displayUrl: null, baseUrl: null })
 
 	const supportsAlpha = useMemo(() => (upload?.settings?.format ?? 'png') !== 'jpg', [upload])
 	const uploadId = upload?.id ?? null
@@ -95,50 +84,26 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
 				if (!source) continue
 				let url = null
 				let created = false
-				const entry = {
-					label,
-					index,
-					kind: source.kind,
-					source: source.kind === 'url' ? summarizeSourceValue(source.value) : 'Blob'
-				}
 				try {
 					if (source.kind === 'blob') {
 						if (!(source.value instanceof Blob)) {
-							entry.status = 'skipped'
-							entry.details = 'Invalid blob source'
-							attempts.push(entry)
 							continue
 						}
 						url = URL.createObjectURL(source.value)
 						tempUrls.push(url)
 						created = true
-						entry.details = 'Created object URL from blob'
 					} else if (source.kind === 'url') {
 						if (typeof source.value !== 'string' || !source.value) {
-							entry.status = 'skipped'
-							entry.details = 'Empty URL value'
-							attempts.push(entry)
 							continue
 						}
 						url = source.value
 					} else {
-						entry.status = 'skipped'
-						entry.details = `Unknown source kind: ${String(source.kind)}`
-						attempts.push(entry)
 						continue
 					}
 
 					const image = await loadImageElement(url)
-					entry.status = 'success'
-					entry.details = `${entry.details || 'Loaded source'} (${image.naturalWidth || image.width}×${image.naturalHeight || image.height})`
-					entry.url = summarizeSourceValue(url)
-					attempts.push(entry)
 					return { image, url }
 				} catch (error) {
-					entry.status = 'error'
-					entry.details = `${entry.details || 'Attempt failed'}: ${error.message}`
-					entry.url = summarizeSourceValue(url)
-					attempts.push(entry)
 					lastError = error
 					if (created && url) {
 						URL.revokeObjectURL(url)
@@ -153,7 +118,6 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
 
 		const load = async () => {
 			if (cancelled) return
-			setDebugInfo({ attempts: [], displayUrl: null, baseUrl: null })
 			setIsLoading(true)
 			setError('')
 			try {
@@ -195,17 +159,10 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
 				ctxRef.current = ctx
 				workingDataRef.current = new ImageData(new Uint8ClampedArray(workingData.data), width, height)
 				baseDataRef.current = new ImageData(new Uint8ClampedArray(baseData.data), width, height)
-
-				setDebugInfo({
-					attempts: [...attempts],
-					displayUrl: displayResult.url,
-					baseUrl: baseResult.url
-				})
 			} catch (loadError) {
 				console.error(loadError)
 				if (!cancelled) {
 					setError('Unable to load the image for editing.')
-					setDebugInfo({ attempts: [...attempts], displayUrl: null, baseUrl: null })
 				}
 			} finally {
 				if (!cancelled) {
@@ -429,42 +386,6 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
 								onPointerLeave={handlePointerUp}
 								onContextMenu={(event) => event.preventDefault()}
 							/>
-						)}
-						{!isLoading && debugInfo.attempts.length > 0 && (
-							<div className="mt-4 space-y-2 rounded-2xl border border-white/10 bg-white/5 p-4 text-[11px] text-slate-300">
-								<p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">Image debug log</p>
-								<ul className="space-y-2">
-									{debugInfo.attempts.map((attempt, index) => (
-										<li key={`${attempt.label}-${attempt.index}-${index}`} className="space-y-1 rounded-xl bg-slate-950/40 p-2">
-											<p className="font-medium text-slate-100">
-												{attempt.label} attempt {attempt.index + 1} ({attempt.kind}) — {attempt.status || 'unknown'}
-											</p>
-											{attempt.details && <p className="text-slate-400">{attempt.details}</p>}
-											{attempt.url && <p className="text-slate-500">Source: {attempt.url}</p>}
-										</li>
-									))}
-								</ul>
-								{debugInfo.displayUrl && (
-									<div className="mt-3 rounded-xl border border-white/10 bg-slate-950/40 p-3">
-										<p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400">Display source preview</p>
-										<img
-											src={debugInfo.displayUrl}
-											alt="Display source preview"
-											className="mt-2 max-h-48 w-full rounded-lg border border-white/5 bg-slate-900/60 object-contain"
-										/>
-									</div>
-								)}
-								{debugInfo.baseUrl && debugInfo.baseUrl !== debugInfo.displayUrl && (
-									<div className="mt-3 rounded-xl border border-white/10 bg-slate-950/40 p-3">
-										<p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400">Base source preview</p>
-										<img
-											src={debugInfo.baseUrl}
-											alt="Base source preview"
-											className="mt-2 max-h-48 w-full rounded-lg border border-white/5 bg-slate-900/60 object-contain"
-										/>
-									</div>
-								)}
-							</div>
 						)}
 					</div>
 

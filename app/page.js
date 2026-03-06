@@ -12,14 +12,14 @@ const heroHighlights = [
       "Glass, fur, and complex silhouettes stay crisp—no halos, no manual masking.",
   },
   {
-    title: "Brand-matched backgrounds",
+    title: "Transparent PNG or white JPG",
     description:
-      "Generate backdrop suggestions tuned to your palette, lighting, and guidelines.",
+      "Choose a transparent export for design work or flatten onto white for quick marketplace-ready images.",
   },
   {
-    title: "Marketplace-ready exports",
+    title: "Batch queue up to 10 images",
     description:
-      "Instant ratios and file types for Shopify, Etsy, Amazon, and custom storefronts.",
+      "Drop multiple files at once, fine-tune each result, and process the whole batch from one screen.",
   },
 ];
 
@@ -70,27 +70,27 @@ const beforeAfterExamples = [
 
 const features = [
   {
-    title: "Studio lighting in a click",
+    title: "Fast preview and full-quality output",
     description:
-      "Our AI auto-balances exposure and contrast so your subject pops against any background.",
+      "Preview your cutout quickly, then export a polished final PNG or JPG when you are ready to download.",
     icon: SparklesIcon,
   },
   {
-    title: "Batch ready API",
+    title: "Batch upload workflow",
     description:
-      "Process thousands of product images via our API or drag-and-drop desktop uploader.",
+      "Queue up to 10 JPG or PNG files, adjust settings per image, and process them from a single workspace.",
     icon: LayersIcon,
   },
   {
-    title: "Privacy-first infrastructure",
+    title: "Google sign-in and credit tracking",
     description:
-      "Images are encrypted in transit and at rest, then removed from our servers after 24 hours.",
+      "Sign in once to keep your credits in sync and pick up your next background removal from any device.",
     icon: ShieldIcon,
   },
   {
-    title: "Export in any format",
+    title: "Simple export options",
     description:
-      "Download transparent PNGs, layered PSDs, or drop shadows tailored to your storefront.",
+      "Download transparent PNGs, switch to white-background JPGs, and make quick edge touch-ups in the editor.",
     icon: DownloadIcon,
   },
 ];
@@ -142,7 +142,7 @@ const faqs = [
   {
     question: "How do credits work?",
     answer:
-      "Each processed image costs one credit. Every account starts with 20 free credits, and the Pro plan at $10/mo includes 250 credits with 60-day rollover.",
+      "Each processed image costs one credit. Every account starts with 20 free credits, and paid plans add more credits to your account.",
   },
 ];
 
@@ -159,9 +159,9 @@ const pricingTiers = [
     buttonSuccess: "Subscribed!",
     features: [
       "250 credits every month",
-      "Batch upload up to 100 images at once",
-      "API access with usage analytics",
-      "Priority chat + email support",
+      "Batch upload workspace for multiple images",
+      "Transparent PNG or white JPG exports",
+      "Email support",
     ],
   },
   {
@@ -175,8 +175,9 @@ const pricingTiers = [
     buttonSuccess: "Credits added!",
     features: [
       "250 credits added immediately",
+      "Works with batch uploads and quick re-orders",
       "Keep using the erase/restore editor",
-      "Perfect for seasonal drops and promos",
+      "Great for launches and seasonal promos",
     ],
   },
   {
@@ -189,40 +190,24 @@ const pricingTiers = [
     buttonVariant: "outline",
     buttonSuccess: "Credits added!",
     features: [
-      "750 credits for high-volume days",
-      "Priority processing queue during peak hours",
-      "Share credits across your whole team",
-    ],
-  },
-  {
-    key: "concurrency-addon",
-    title: "Concurrent Processing Add-on — $18/mo",
-    description:
-      "Keep the queue moving with up to 3 simultaneous background removal jobs.",
-    badge: "New",
-    priceKey: "concurrency-addon",
-    buttonLabel: "Enable concurrent jobs",
-    buttonVariant: "outline",
-    buttonSuccess: "Addon enabled!",
-    features: [
-      "Run up to 3 images at once",
-      "Auto-scales during peak launches",
-      "Works alongside any credit plan",
+      "750 credits for larger production days",
+      "Useful for busy catalog refreshes",
+      "Keeps the same editor and export options",
     ],
   },
   {
     key: "enterprise",
-    title: "Enterprise",
+    title: "Need higher volume?",
     description:
-      "Need 10,000+ images per month, SSO, or dedicated SLAs? Let’s tailor a plan for your team.",
+      "If you need a larger credit package or invoiced billing, get in touch and we can help you plan it.",
     actionType: "link",
     buttonHref: "mailto:hello@bgremover.app",
     buttonLabel: "Talk to sales",
     features: [
       "Custom credit bundles",
-      "Dedicated success manager",
-      "Private deployment options",
-      "SLA-backed support, 99.9% uptime",
+      "Invoice-friendly billing conversations",
+      "Setup help for larger teams",
+      "Priority email support",
     ],
   },
 ];
@@ -348,9 +333,9 @@ export default function HomePage() {
                       in seconds.
                     </h1>
                     <p className="max-w-2xl text-lg text-slate-200">
-                      BGRemover cleans edges, restores realistic lighting, and
-                      suggests on-brand backgrounds so your next collection goes
-                      live without manual retouching.
+                      BGRemover removes busy backgrounds, keeps clean edges, and
+                      exports ready-to-use cutouts without the usual manual
+                      masking work.
                     </p>
                   </div>
 
@@ -435,8 +420,9 @@ export default function HomePage() {
               </h2>
               <p className="text-base text-slate-300">
                 Upload any product photo, profile pic, or logo and see the
-                transparent PNG in seconds. Your file is processed securely and
-                never leaves our encrypted storage.
+                transparent PNG in seconds. Choose a transparent export or a
+                white-background JPG, then download the finished result as soon
+                as it is ready.
               </p>
               <ul className="space-y-3 text-sm text-slate-400">
                 <li className="flex items-center gap-2">
@@ -445,7 +431,8 @@ export default function HomePage() {
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckIcon className="h-4 w-4 text-emerald-400" /> Keep
-                  transparent shadows or add a solid backdrop instantly.
+                  transparency for PNGs or flatten the result onto white for
+                  JPGs.
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckIcon className="h-4 w-4 text-emerald-400" /> Sign in to
@@ -537,8 +524,8 @@ export default function HomePage() {
                 Simple pricing that scales with you
               </h2>
               <p className="text-base text-slate-300">
-                Start with 20 free credits, then unlock batch processing, API
-                access, and priority support with the Pro plan.
+                Start with 20 free credits, then add more whenever you need
+                extra removals for a launch, refresh, or client project.
               </p>
             </div>
 
@@ -662,11 +649,11 @@ export default function HomePage() {
               >
                 support@bgremover.app
               </Link>
-              <Link href="/privacy" className="transition hover:text-slate-300">
-                Privacy
+              <Link href="/#faq" className="transition hover:text-slate-300">
+                FAQ
               </Link>
-              <Link href="/terms" className="transition hover:text-slate-300">
-                Terms
+              <Link href="/#pricing" className="transition hover:text-slate-300">
+                Pricing
               </Link>
             </div>
           </div>

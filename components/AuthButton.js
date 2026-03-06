@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { signIn, signOut, useSession } from "next-auth/react";
 
 function getInitials(name) {
-  if (!name) return "👤";
+  if (!name) return "U";
   return name
     .split(" ")
     .map((part) => part[0])
@@ -114,11 +114,11 @@ export default function AuthButton() {
               Dashboard
             </a>
             <a
-              href="/settings"
+              href="/upload"
               className="block rounded-xl px-3 py-2 text-sm text-slate-200 transition hover:bg-white/10 hover:text-white"
               role="menuitem"
             >
-              Settings
+              Upload
             </a>
             <button
               onClick={() => {
@@ -129,7 +129,7 @@ export default function AuthButton() {
               role="menuitem"
             >
               Sign out
-              <span aria-hidden>↩</span>
+              <span aria-hidden>-&gt;</span>
             </button>
           </div>
         </div>

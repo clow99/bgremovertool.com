@@ -15,7 +15,6 @@ const navigation = [
 const CREDIT_FALLBACK = {
   credits: null,
   lastRemovalAt: null,
-  concurrencyEnabled: false,
 };
 
 export default function SiteHeader() {
@@ -37,7 +36,6 @@ export default function SiteHeader() {
           ? Number(data.credits)
           : null,
         lastRemovalAt: data?.lastRemovalAt || null,
-        concurrencyEnabled: Boolean(data?.concurrencyEnabled),
       });
     } catch (error) {
       console.error("Failed to fetch credit details", error);
@@ -58,21 +56,11 @@ export default function SiteHeader() {
         loadCreditInfo();
       }
     };
-    const handleConcurrency = (event) => {
-      if (typeof event.detail === "boolean") {
-        setCreditInfo((prev) => ({
-          ...prev,
-          concurrencyEnabled: event.detail,
-        }));
-      }
-    };
     window.addEventListener("credits:update", handleCreditsUpdate);
     window.addEventListener("credits:refresh", handleRefresh);
-    window.addEventListener("concurrency:update", handleConcurrency);
     return () => {
       window.removeEventListener("credits:update", handleCreditsUpdate);
       window.removeEventListener("credits:refresh", handleRefresh);
-      window.removeEventListener("concurrency:update", handleConcurrency);
     };
   }, [status, loadCreditInfo]);
 
@@ -85,7 +73,6 @@ export default function SiteHeader() {
       setCreditInfo({
         credits: 0,
         lastRemovalAt: null,
-        concurrencyEnabled: false,
       });
       setLoadingCredits(false);
       setMenuOpen(false);
@@ -151,9 +138,6 @@ export default function SiteHeader() {
     return "0 credits";
   }, [status, loadingCredits, creditInfo.credits]);
 
-  const concurrencyLabel = creditInfo.concurrencyEnabled
-    ? "Enabled"
-    : "Disabled";
   const lastUsageLabel = useMemo(
     () => formatLastUsage(creditInfo.lastRemovalAt),
     [creditInfo.lastRemovalAt, formatLastUsage]
@@ -301,18 +285,6 @@ export default function SiteHeader() {
                     {lastUsageLabel}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-4">
-                  <span>Concurrent jobs</span>
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      creditInfo.concurrencyEnabled
-                        ? "bg-emerald-500/20 text-emerald-200"
-                        : "bg-slate-700/40 text-slate-300"
-                    }`}
-                  >
-                    {concurrencyLabel}
-                  </span>
-                </div>
               </div>
               <div className="mt-4 flex items-center justify-between gap-3">
                 <Link
@@ -340,6 +312,23 @@ export default function SiteHeader() {
         </Link>
         <AuthButton />
       </div>
+      <nav className="flex w-full gap-3 overflow-x-auto pb-1 text-sm font-medium text-slate-300 md:hidden">
+        {navigation.map((item) => (
+          <Link
+            key={item.name}
+            href={item.href}
+            className="shrink-0 rounded-full border border-white/10 px-4 py-2 transition hover:border-white/30 hover:text-white/90"
+          >
+            {item.name}
+          </Link>
+        ))}
+        <Link
+          href="/#demo"
+          className="shrink-0 rounded-full border border-white/10 px-4 py-2 transition hover:border-white/30 hover:text-white/90"
+        >
+          Try demo
+        </Link>
+      </nav>
     </header>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { signIn, useSession } from "next-auth/react";
 
 const BASE_CLASSES =
   "inline-flex items-center justify-center rounded-full font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-not-allowed disabled:opacity-60";
@@ -17,6 +18,8 @@ const SIZE_CLASSES = {
   md: "px-6 py-3 text-sm",
 };
 
+const PENDING_CHECKOUT_KEY = "bgremover.pendingCheckout";
+
 export default function SubscribeButton({
   priceKey = "pro-monthly",
   label = "Subscribe $10/mo (250 credits)",
@@ -25,8 +28,10 @@ export default function SubscribeButton({
   size = "md",
   className = "",
 }) {
+  const { status: authStatus } = useSession();
   const [status, setStatus] = useState("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const resumedCheckoutRef = useRef(false);
 
   useEffect(() => {
     if (status === "success" || status === "error") {
@@ -39,13 +44,10 @@ export default function SubscribeButton({
     return undefined;
   }, [status]);
 
-  const handleClick = async () => {
+  const startCheckout = useCallback(async () => {
     if (status === "loading") return;
     setStatus("loading");
     setErrorMessage("");
-
-    if (window.umami)
-      window.umami.track("subscription-clicked", { plan: priceKey });
 
     try {
       const response = await fetch("/api/create-checkout-session", {
@@ -95,6 +97,41 @@ export default function SubscribeButton({
       setErrorMessage(error.message || "Unable to start checkout right now.");
       setStatus("error");
     }
+  }, [priceKey, status]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (authStatus !== "authenticated") {
+      resumedCheckoutRef.current = false;
+      return;
+    }
+
+    const pendingPriceKey = window.sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+    if (pendingPriceKey !== priceKey || resumedCheckoutRef.current) return;
+
+    resumedCheckoutRef.current = true;
+    window.sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+    startCheckout();
+  }, [authStatus, priceKey, startCheckout]);
+
+  const handleClick = async () => {
+    if (status === "loading" || authStatus === "loading") return;
+
+    if (window.umami)
+      window.umami.track("subscription-clicked", { plan: priceKey });
+
+    if (authStatus !== "authenticated") {
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem(PENDING_CHECKOUT_KEY, priceKey);
+      }
+      signIn("google", {
+        callbackUrl:
+          typeof window !== "undefined" ? window.location.href : "/#pricing",
+      });
+      return;
+    }
+
+    await startCheckout();
   };
 
   const displayLabel = (() => {
@@ -124,7 +161,7 @@ export default function SubscribeButton({
       <button
         type="button"
         onClick={handleClick}
-        disabled={status === "loading"}
+        disabled={status === "loading" || authStatus === "loading"}
         className={classes}
         aria-live="polite"
       >
