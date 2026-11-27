@@ -97,6 +97,7 @@ jobs:
           '
 
       - name: Promote tested candidate to live
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set -eu
           short_sha="$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
