@@ -149,73 +149,7 @@ export default function SiteHeader() {
         href="/"
         className="flex items-center gap-3 text-lg font-semibold tracking-tight text-white hover:opacity-90 transition"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 128 128"
-          className="w-8 h-8"
-        >
-          <defs>
-            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop
-                offset="0%"
-                style={{ stopColor: "#6366f1", stopOpacity: 1 }}
-              />
-              <stop
-                offset="50%"
-                style={{ stopColor: "#0ea5e9", stopOpacity: 1 }}
-              />
-              <stop
-                offset="100%"
-                style={{ stopColor: "#10b981", stopOpacity: 1 }}
-              />
-            </linearGradient>
-          </defs>
-          <circle cx="64" cy="64" r="60" fill="url(#grad1)" />
-          <g transform="translate(64, 64)">
-            <rect
-              x="-32"
-              y="-24"
-              width="64"
-              height="48"
-              rx="4"
-              fill="white"
-              opacity="0.95"
-            />
-            <path
-              d="M -28,-8 L -16,-20 L -4,-8 L 8,-16 L 20,-4 L 28,-4 L 28,16 L -28,16 Z"
-              fill="#94a3b8"
-              opacity="0.6"
-            />
-            <circle cx="-12" cy="-12" r="6" fill="#fbbf24" opacity="0.8" />
-            <g opacity="0.9">
-              <path d="M 12,-24 L 32,-24 L 32,20 L 12,20 Z" fill="white" />
-              <pattern
-                id="checker"
-                x="0"
-                y="0"
-                width="8"
-                height="8"
-                patternUnits="userSpaceOnUse"
-              >
-                <rect x="0" y="0" width="4" height="4" fill="#e2e8f0" />
-                <rect x="4" y="4" width="4" height="4" fill="#e2e8f0" />
-                <rect x="0" y="4" width="4" height="4" fill="#cbd5e1" />
-                <rect x="4" y="0" width="4" height="4" fill="#cbd5e1" />
-              </pattern>
-              <rect
-                x="12"
-                y="-24"
-                width="20"
-                height="44"
-                fill="url(#checker)"
-                opacity="0.6"
-              />
-            </g>
-            <circle cx="24" cy="-16" r="2" fill="white" />
-            <circle cx="28" cy="-8" r="1.5" fill="white" opacity="0.8" />
-            <circle cx="20" cy="-20" r="1" fill="white" opacity="0.9" />
-          </g>
-        </svg>
+        <span className="cut-mark" aria-hidden="true" />
         <span>BGRemover</span>
       </Link>
 
@@ -305,10 +239,10 @@ export default function SiteHeader() {
           )}
         </div>
         <Link
-          href="/#demo"
+          href="/#examples"
           className="hidden rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-white/30 hover:text-white/90 md:inline-flex"
         >
-          Try demo
+          Photo examples
         </Link>
         <AuthButton />
       </div>
@@ -323,10 +257,10 @@ export default function SiteHeader() {
           </Link>
         ))}
         <Link
-          href="/#demo"
+          href="/#examples"
           className="shrink-0 rounded-full border border-white/10 px-4 py-2 transition hover:border-white/30 hover:text-white/90"
         >
-          Try demo
+          Photo examples
         </Link>
       </nav>
     </header>

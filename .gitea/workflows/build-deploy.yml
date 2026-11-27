@@ -1,83 +1,141 @@
-name: Build and Deploy Next.js App
+name: Build and publish bgremover
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      IMAGE_NAME: bgremover
+      REGISTRY: 10.0.0.2:5000
+      CI_IMAGE: bgremover:ci-${{ github.run_id }}
+
     steps:
-      - name: ⏬ Checkout repository
-        uses: actions/checkout@v2
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: 🔎 Confirm codebase files present
+      - name: Build and publish immutable candidate
         run: |
-          ls -la
-          echo "Repository files listed above."
+          set -eu
+          short_sha="$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
+          builder_name="bgremover-publisher-${GITHUB_RUN_ID}"
+          buildkit_config="$(mktemp)"
+          image_archive="$(mktemp --suffix=.tar)"
 
-      - name: 🛠️ Setup Node.js
-        uses: actions/setup-node@v2
-        with:
-          node-version: "20.9.0"
+          cleanup() {
+            docker buildx rm "${builder_name}" >/dev/null 2>&1 || true
+            rm -f "${buildkit_config}" "${image_archive}"
+          }
+          trap cleanup EXIT
 
-      - name: 🧹 Clean previous Node modules (if any)
+          cat > "${buildkit_config}" <<EOF
+          [registry."${REGISTRY}"]
+            http = true
+            insecure = true
+          EOF
+
+          docker buildx rm "${builder_name}" >/dev/null 2>&1 || true
+          docker buildx create \
+            --name "${builder_name}" \
+            --driver docker-container \
+            --driver-opt network=host \
+            --buildkitd-config "${buildkit_config}" \
+            --use
+          docker buildx inspect --builder "${builder_name}" --bootstrap
+
+          docker buildx build \
+            --builder "${builder_name}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --tag "${REGISTRY}/${IMAGE_NAME}:${short_sha}" \
+            --provenance=false \
+            --output type=registry \
+            --output "type=docker,dest=${image_archive}" \
+            .
+
+          docker load --input "${image_archive}"
+          docker tag "${REGISTRY}/${IMAGE_NAME}:${short_sha}" "${CI_IMAGE}"
+
+      - name: Smoke-test the candidate image
         run: |
-          echo "Cleaning up previous node_modules if exists..."
-          rm -rf node_modules
+          set -eu
+          container_name="bgremover-smoke-${GITHUB_RUN_ID}"
 
-      - name: 📦 Install dependencies
-        run: |
-          echo "Installing dependencies with npm ci..."
-          npm install
+          cleanup() {
+            docker rm -f "${container_name}" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
 
-      - name: ✅ Validate dependencies installed
-        run: |
-          echo "Checking installed dependencies..."
-          npm list --depth=0
+          docker run \
+            --detach \
+            --name "${container_name}" \
+            --env NEXT_TELEMETRY_DISABLED=1 \
+            "${CI_IMAGE}" >/dev/null
 
-      - name: ⚡ Run Next.js build
-        run: |
-          echo "Building Next.js app..."
-          npm run build
+          attempts=0
+          until docker exec "${container_name}" node -e \
+            "fetch('http://127.0.0.1:3000/').then((response) => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"
+          do
+            attempts=$((attempts + 1))
+            if [ "${attempts}" -ge 60 ]; then
+              docker logs "${container_name}"
+              exit 1
+            fi
+            sleep 1
+          done
 
-      - name: 📁 List .next build output
-        run: |
-          echo "Listing .next directory contents..."
-          ls -la .next
+          docker exec "${container_name}" node -e '
+            const paths = [["/", "Photo comparison"], ["/upload", "cut-workspace"]];
+            Promise.all(paths.map(async ([path, marker]) => {
+              const res = await fetch("http://127.0.0.1:3000" + path);
+              if (!res.ok || !(await res.text()).includes(marker)) throw new Error("Failed release check for " + path);
+            })).catch(error => { console.error(error); process.exit(1); });
+          '
 
-      - name: 🐳 Install Docker and Docker Compose
+      - name: Promote tested candidate to live
         run: |
-          echo "Updating apt repositories and installing Docker Compose..."
-          sudo apt update
-          sudo apt install -y docker-compose
+          set -eu
+          short_sha="$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
+          registry_origin="http://${REGISTRY}"
+          manifest_file="$(mktemp)"
+          headers_file="$(mktemp)"
 
-      - name: 🛳️ Check Docker and Compose versions
-        run: |
-          docker --version
-          docker-compose --version
+          cleanup() {
+            rm -f "${manifest_file}" "${headers_file}"
+          }
+          trap cleanup EXIT
 
-      - name: 🏗️ Build Docker image with docker-compose
-        run: |
-          echo "Starting docker-compose build..."
-          docker-compose build
+          accept_header="application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json"
+          curl --fail --silent --show-error --location \
+            --dump-header "${headers_file}" \
+            --output "${manifest_file}" \
+            --header "Accept: ${accept_header}" \
+            "${registry_origin}/v2/${IMAGE_NAME}/manifests/${short_sha}"
 
-      - name: 📦 List Docker images
-        run: |
-          echo "Listing Docker images..."
-          docker images
+          content_type="$(awk -F': ' 'tolower($1) == "content-type" { gsub("\r", "", $2); print $2; exit }' "${headers_file}")"
+          if [ -z "${content_type}" ]; then
+            content_type="application/vnd.docker.distribution.manifest.v2+json"
+          fi
 
-      - name: 🏷️ Tag Docker image (live)
-        run: |
-          echo "Tagging image as live..."
-          docker tag bgremover:latest localhost:5000/bgremover:live
+          curl --fail --silent --show-error --location \
+            --request PUT \
+            --header "Content-Type: ${content_type}" \
+            --data-binary "@${manifest_file}" \
+            "${registry_origin}/v2/${IMAGE_NAME}/manifests/live"
 
-      - name: 🚚 Push Docker image (live)
-        run: |
-          echo "Pushing image: bgremover:live"
-          docker push localhost:5000/bgremover:live
+          candidate_digest="$(curl --fail --silent --show-error --head \
+            --header "Accept: ${accept_header}" \
+            "${registry_origin}/v2/${IMAGE_NAME}/manifests/${short_sha}" |
+            awk -F': ' 'tolower($1) == "docker-content-digest" { gsub("\r", "", $2); print $2; exit }')"
+          live_digest="$(curl --fail --silent --show-error --head \
+            --header "Accept: ${accept_header}" \
+            "${registry_origin}/v2/${IMAGE_NAME}/manifests/live" |
+            awk -F': ' 'tolower($1) == "docker-content-digest" { gsub("\r", "", $2); print $2; exit }')"
 
-      - name: 🎉 Done!
-        run: |
-          echo "✅ All build and deployment steps finished successfully!"
+          test -n "${candidate_digest}"
+          test "${candidate_digest}" = "${live_digest}"
+          echo "Promoted ${IMAGE_NAME}:${short_sha} to live (${live_digest})."

@@ -397,21 +397,18 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
             className="flex-1 overflow-auto rounded-2xl border border-white/10 bg-slate-950/60 p-4"
             data-editor-ignore-scroll
           >
-            {isLoading ? (
-              <div className="flex h-72 items-center justify-center text-sm text-slate-400">
-                Loading image…
-              </div>
-            ) : (
-              <canvas
-                ref={canvasRef}
-                className="h-full w-full max-h-[70vh] cursor-crosshair object-contain"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerLeave={handlePointerUp}
-                onContextMenu={(event) => event.preventDefault()}
-              />
-            )}
+            {isLoading && <p role="status" className="p-3 text-sm text-slate-300">Loading image…</p>}
+            <canvas
+              ref={canvasRef}
+              hidden={isLoading}
+              aria-label="Image mask editing canvas"
+              className="cut-editor-canvas"
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerLeave={handlePointerUp}
+              onContextMenu={(event) => event.preventDefault()}
+            />
           </div>
 
           <div className="flex w-full max-w-xs flex-col gap-4">

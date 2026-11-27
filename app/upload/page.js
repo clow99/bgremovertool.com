@@ -301,7 +301,7 @@ export default function UploadSettingsPage() {
 
   if (uploads.length === 0) {
     return (
-      <div className="container mx-auto px-6 sm:px-10">
+      <div className="cut-workspace container mx-auto px-6 sm:px-10">
         <SiteHeader />
         <main className="flex min-h-[60vh] flex-col items-center justify-center gap-6 py-24 text-center text-slate-300">
           <p>No images queued yet.</p>
@@ -329,7 +329,7 @@ export default function UploadSettingsPage() {
   }
 
   return (
-    <div className="container mx-auto px-6 sm:px-10">
+    <div className="cut-workspace container mx-auto px-6 sm:px-10">
       <SiteHeader />
       <main className="space-y-10 py-12 sm:py-16">
         <div className="space-y-3">
@@ -337,11 +337,11 @@ export default function UploadSettingsPage() {
             href="/#demo"
             className="text-sm text-slate-400 transition hover:text-slate-200"
           >
-            ← Back to landing
+            ← Add images
           </Link>
           <div>
             <h1 className="text-3xl font-semibold text-white sm:text-4xl">
-              Adjust background removal settings
+              Batch workspace
             </h1>
             <p className="mt-2 text-sm text-slate-300">
               {uploads.length} image{uploads.length === 1 ? "" : "s"} queued •{" "}
@@ -412,14 +412,13 @@ export default function UploadSettingsPage() {
           </p>
         )}
 
-        <div className="grid auto-rows-fr gap-6 xl:grid-cols-2 2xl:grid-cols-3">
+        <div className="cut-queue">
           {uploads.map((upload) => {
             const previewSrc = upload.resultUrl ?? upload.previewUrl;
             let previewLabel = "Original preview";
             if (upload.resultUrl) {
               previewLabel =
-                upload.resultOriginalUrl &&
-                upload.resultOriginalUrl !== upload.resultUrl
+                upload.resultOriginalUrl && upload.editedAt != null
                   ? "Edited preview"
                   : "Processed preview";
             } else if (!previewSrc) {
@@ -429,13 +428,13 @@ export default function UploadSettingsPage() {
             return (
               <div
                 key={upload.id}
-                className="flex h-full flex-col rounded-3xl border border-white/10 bg-white/5 p-6"
+                className="cut-queue-item"
               >
                 <div className="space-y-3">
                   <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">
                     {previewLabel}
                   </p>
-                  <div className="relative aspect-square overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+                  <div className="cut-queue-image">
                     {previewSrc ? (
                       <Image
                         src={previewSrc}
@@ -599,8 +598,7 @@ export default function UploadSettingsPage() {
                             Erase/Restore
                           </span>
                         </button>
-                        {upload.resultOriginalUrl &&
-                          upload.resultOriginalUrl !== upload.resultUrl && (
+                        {upload.resultOriginalUrl && upload.editedAt != null && (
                             <button
                               onClick={() => handleRestoreOriginal(upload.id)}
                               type="button"
