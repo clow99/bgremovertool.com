@@ -3,14 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import styles from "./image-editor.module.css";
+
 const BRUSH_MIN = 5;
 const BRUSH_MAX = 200;
 const DEFAULT_BRUSH = 40;
-
-function preventScroll(e) {
-  if (e.target.closest("[data-editor-ignore-scroll]")) return;
-  e.preventDefault();
-}
 
 function loadImageElement(url) {
   return new Promise((resolve, reject) => {
@@ -32,6 +29,7 @@ function drawImageToCanvas(image, width, height) {
 }
 
 export default function ImageEditorModal({ upload, onClose, onSave }) {
+  const dialogRef = useRef(null);
   const canvasRef = useRef(null);
   const ctxRef = useRef(null);
   const workingDataRef = useRef(null);
@@ -40,7 +38,7 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
   const pointerIdRef = useRef(null);
 
   const [mounted, setMounted] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [imageState, setImageState] = useState("loading");
   const [mode, setMode] = useState("erase");
   const [brushSize, setBrushSize] = useState(DEFAULT_BRUSH);
   const [isSaving, setIsSaving] = useState(false);
@@ -60,23 +58,26 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
 
   useEffect(() => {
     setMounted(true);
-    if (typeof document !== "undefined") {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      const opts = { passive: false };
-      document.addEventListener("wheel", preventScroll, opts);
-      return () => {
-        document.body.style.overflow = originalOverflow;
-        document.removeEventListener("wheel", preventScroll, opts);
-      };
-    }
   }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!mounted || !dialog) return;
+    const opener = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [mounted, uploadId]);
 
   useEffect(() => {
     if (!upload) return undefined;
     let cancelled = false;
     const tempUrls = [];
-    const attempts = [];
 
     const toSource = (kind, value) => (value ? { kind, value } : null);
 
@@ -121,7 +122,7 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
 
     const load = async () => {
       if (cancelled) return;
-      setIsLoading(true);
+      setImageState("loading");
       setError("");
       try {
         const displayResult = await loadWithFallback("display", [
@@ -172,15 +173,14 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
           width,
           height,
         );
+        setImageState("ready");
       } catch (loadError) {
         console.error(loadError);
         if (!cancelled) {
+          setImageState("failed");
           setError("Unable to load the image for editing.");
         }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
+
       }
     };
 
@@ -201,18 +201,6 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
       window.removeEventListener("pointerup", handlePointerUp);
     };
   }, []);
-
-  useEffect(() => {
-    if (!upload) return undefined;
-    const handleKey = (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [upload, onClose]);
 
   const applyBrush = useCallback(
     (point) => {
@@ -373,137 +361,77 @@ export default function ImageEditorModal({ upload, onClose, onSave }) {
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-6 py-8 text-slate-100">
-      <div className="relative flex w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-900/95 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-white">Edit result</h2>
-            <p className="text-xs text-slate-400">
-              Use the erase brush to hide pixels and the restore brush to bring
-              them back.
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            type="button"
-            className="rounded-full border border-white/20 px-3 py-1 text-xs text-slate-300 transition hover:border-white/40 hover:text-white"
-          >
-            Close
-          </button>
+    <dialog
+      ref={dialogRef}
+      className={styles.editor}
+      aria-labelledby="mask-editor-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!isSaving) onClose();
+      }}
+    >
+      <header className={styles.heading}>
+        <div>
+          <h2 id="mask-editor-title">Edit result</h2>
+          <p>{upload.name}</p>
         </div>
+        <button type="button" disabled={isSaving} onClick={onClose}>Close</button>
+      </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 lg:flex-row">
-          <div
-            className="flex-1 overflow-auto rounded-2xl border border-white/10 bg-slate-950/60 p-4"
-            data-editor-ignore-scroll
-          >
-            {isLoading && <p role="status" className="p-3 text-sm text-slate-300">Loading image…</p>}
-            <canvas
-              ref={canvasRef}
-              hidden={isLoading}
-              aria-label="Image mask editing canvas"
-              className="cut-editor-canvas"
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerLeave={handlePointerUp}
-              onContextMenu={(event) => event.preventDefault()}
+      <div className={styles.workspace}>
+        <div className={styles.stage} aria-busy={imageState === "loading"}>
+          {imageState === "loading" && <p role="status">Loading image…</p>}
+          <canvas
+            ref={canvasRef}
+            hidden={imageState !== "ready"}
+            aria-label="Image mask editing canvas"
+            className="cut-editor-canvas"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+        </div>
+        <div className={styles.tools}>
+          <fieldset disabled={imageState !== "ready" || isSaving}>
+            <legend>Brush mode</legend>
+            <div className={styles.modes}>
+              {["erase", "restore"].map((tool) => (
+                <button key={tool} type="button" aria-pressed={mode === tool} onClick={() => setMode(tool)}>
+                  {tool === "erase" ? "Erase" : "Restore"}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div className={styles.size}>
+            <label htmlFor="mask-brush-size">Brush size</label>
+            <output htmlFor="mask-brush-size">{brushSize} px</output>
+            <input
+              id="mask-brush-size"
+              type="range"
+              min={BRUSH_MIN}
+              max={BRUSH_MAX}
+              value={brushSize}
+              aria-valuetext={`${brushSize} pixels`}
+              disabled={imageState !== "ready" || isSaving}
+              onChange={(event) => setBrushSize(Number(event.target.value))}
             />
           </div>
-
-          <div className="flex w-full max-w-xs flex-col gap-4">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
-                Brush mode
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setMode("erase")}
-                  className={`rounded-xl px-3 py-2 text-sm font-medium transition ${
-                    mode === "erase"
-                      ? "bg-rose-500/20 text-rose-200 border border-rose-400/40"
-                      : "border border-white/10 text-slate-200 hover:border-white/30"
-                  }`}
-                >
-                  Erase
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("restore")}
-                  className={`rounded-xl px-3 py-2 text-sm font-medium transition ${
-                    mode === "restore"
-                      ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
-                      : "border border-white/10 text-slate-200 hover:border-white/30"
-                  }`}
-                >
-                  Restore
-                </button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-semibold uppercase tracking-[0.28em] text-slate-400">
-                  Brush size
-                </span>
-                <input
-                  type="range"
-                  min={BRUSH_MIN}
-                  max={BRUSH_MAX}
-                  value={brushSize}
-                  onChange={(event) => setBrushSize(Number(event.target.value))}
-                  className="accent-indigo-400"
-                />
-                <span className="text-xs text-slate-300">
-                  {Math.round(brushSize)} px
-                </span>
-              </label>
-            </div>
-
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-slate-300">
-              <p>Tips:</p>
-              <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>Hold and drag to paint with the current brush.</li>
-                <li>
-                  Switch to Restore to bring back details from the original
-                  cutout.
-                </li>
-                <li>
-                  Reset returns the image to the original processed result.
-                </li>
-              </ul>
-            </div>
-
-            <div className="mt-auto flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={handleReset}
-                className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-white/30 hover:text-white"
-              >
-                Reset to original
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving || isLoading}
-                className="rounded-full bg-indigo-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-indigo-500/50"
-              >
-                {isSaving ? "Saving…" : "Save edits"}
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:border-white/30 hover:text-white"
-              >
-                Cancel
-              </button>
-              {error && <p className="mt-1 text-xs text-rose-300">{error}</p>}
-            </div>
-          </div>
+          <p className={styles.hint}>{mode === "restore"
+            ? "Drag over the image to restore pixels from the original cutout."
+            : supportsAlpha ? "Drag over the image to make pixels transparent." : "Drag over the image to paint pixels white."}</p>
         </div>
       </div>
-    </div>,
+
+      <footer className={styles.footer}>
+        {error && <p role="alert">{error}</p>}
+        <button type="button" disabled={imageState !== "ready" || isSaving} onClick={handleReset}>Reset to original</button>
+        <button className={styles.save} type="button" disabled={imageState !== "ready" || isSaving} onClick={handleSave}>
+          {isSaving ? "Saving…" : "Save edits"}
+        </button>
+      </footer>
+    </dialog>,
     document.body,
   );
 }
