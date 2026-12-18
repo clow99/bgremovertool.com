@@ -32,7 +32,7 @@ RUN npm config set registry https://registry.npmjs.org/ \
  && ONNXRUNTIME_NODE_INSTALL=skip npm_config_onnxruntime_node_install_cuda=skip npm ci --no-audit --no-fund
 
 COPY . .
-RUN npm run build && npm cache clean --force
+RUN npm run build && rm -rf -- /app/.next/cache && npm cache clean --force
 
 # Stage 2: Production image with nginx and sendmail
 FROM ubuntu:24.04
@@ -70,12 +70,26 @@ WORKDIR /app
 COPY --from=builder /app/package*.json ./
 
 # Install ONLY production dependencies in the final image
+# The Ubuntu amd64 image uses glibc. Keep the CPU runtimes for both
+# inference packages. Drop foreign binaries before committing this layer.
 RUN npm config set registry https://registry.npmjs.org/ \
     && npm config set fetch-retries 5 \
     && npm config set fetch-retry-factor 2 \
     && npm config set fetch-retry-maxtimeout 120000 \
     && npm config set fetch-retry-mintimeout 20000 \
     && ONNXRUNTIME_NODE_INSTALL=skip npm_config_onnxruntime_node_install_cuda=skip npm ci --omit=dev --no-audit --no-fund \
+    && if [ "$(dpkg --print-architecture)" = amd64 ]; then \
+         for ort in node_modules/onnxruntime-node/bin/napi-v6 \
+                    node_modules/@imgly/background-removal-node/node_modules/onnxruntime-node/bin/napi-v3; do \
+           test -d "$ort/linux/x64" || exit 1; \
+           rm -rf -- "$ort/win32" "$ort/darwin" "$ort/linux/arm64" || exit 1; \
+         done; \
+         rm -rf -- node_modules/@next/swc-linux-x64-musl \
+           node_modules/@img/sharp-linuxmusl-x64 node_modules/@img/sharp-libvips-linuxmusl-x64 \
+           node_modules/lightningcss-linux-x64-musl node_modules/@tailwindcss/oxide-linux-x64-musl; \
+       fi \
+    && node -e 'const a = require("onnxruntime-node"); const b = require("./node_modules/@imgly/background-removal-node/node_modules/onnxruntime-node"); if (!a.InferenceSession || !b.InferenceSession) process.exit(1)' \
+    && node -e 'require("sharp")({ create: { width: 2, height: 2, channels: 3, background: "#3399ff" } }).png().toBuffer().then(b => { if (b[0] !== 137) process.exit(1) })' \
     && npm cache clean --force
 
 # Copy build artifacts and necessary files

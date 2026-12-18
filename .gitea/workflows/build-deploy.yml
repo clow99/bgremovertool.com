@@ -1,3 +1,4 @@
+# Verify the Ubuntu amd64 runtime without other platform binaries, plus both ONNX bindings and a Sharp PNG render.
 name: Home production pilot
 on:
   push:
