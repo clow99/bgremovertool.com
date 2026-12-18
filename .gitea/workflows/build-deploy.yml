@@ -1,142 +1,47 @@
-name: Build and publish bgremover
-
+name: Home production pilot
 on:
   push:
-    branches:
-      - main
-  workflow_dispatch:
-
+    branches: [ci/home-publisher-20261217]
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    env:
-      IMAGE_NAME: bgremover
-      REGISTRY: 10.0.0.2:5000
-      CI_IMAGE: bgremover:ci-${{ github.run_id }}
-
+  home-images:
+    runs-on: home-bg-check
+    container: node:22-bookworm
+    timeout-minutes: 40
+    outputs:
+      published: ${{ steps.home.outputs.published }}
+      app: ${{ steps.home.outputs.app }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Build and publish immutable candidate
+      - name: Build verified images on VM104
+        id: home
         run: |
           set -eu
-          short_sha="$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
-          builder_name="bgremover-publisher-${GITHUB_RUN_ID}"
-          buildkit_config="$(mktemp)"
-          image_archive="$(mktemp --suffix=.tar)"
-
-          cleanup() {
-            docker buildx rm "${builder_name}" >/dev/null 2>&1 || true
-            rm -f "${buildkit_config}" "${image_archive}"
-          }
-          trap cleanup EXIT
-
-          cat > "${buildkit_config}" <<EOF
-          [registry."${REGISTRY}"]
-            http = true
-            insecure = true
-          EOF
-
-          docker buildx rm "${builder_name}" >/dev/null 2>&1 || true
-          docker buildx create \
-            --name "${builder_name}" \
-            --driver docker-container \
-            --driver-opt network=host \
-            --buildkitd-config "${buildkit_config}" \
-            --use
-          docker buildx inspect --builder "${builder_name}" --bootstrap
-
-          docker buildx build \
-            --builder "${builder_name}" \
-            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
-            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
-            --tag "${REGISTRY}/${IMAGE_NAME}:${short_sha}" \
-            --provenance=false \
-            --output type=registry \
-            --output "type=docker,dest=${image_archive}" \
-            .
-
-          docker load --input "${image_archive}"
-          docker tag "${REGISTRY}/${IMAGE_NAME}:${short_sha}" "${CI_IMAGE}"
-
-      - name: Smoke-test the candidate image
-        run: |
-          set -eu
-          container_name="bgremover-smoke-${GITHUB_RUN_ID}"
-
-          cleanup() {
-            docker rm -f "${container_name}" >/dev/null 2>&1 || true
-          }
-          trap cleanup EXIT
-
-          docker run \
-            --detach \
-            --name "${container_name}" \
-            --env NEXT_TELEMETRY_DISABLED=1 \
-            "${CI_IMAGE}" >/dev/null
-
-          attempts=0
-          until docker exec "${container_name}" node -e \
-            "fetch('http://127.0.0.1:3000/').then((response) => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"
-          do
-            attempts=$((attempts + 1))
-            if [ "${attempts}" -ge 60 ]; then
-              docker logs "${container_name}"
-              exit 1
-            fi
-            sleep 1
+          # The scoped home controller fetches this exact revision from Gitea.
+          # This waiting container has no registry credentials or Docker socket.
+          test ! -S /var/run/docker.sock
+          i=0
+          until [ -f /tmp/home-result.json ]; do
+            i=$((i+1))
+            if [ "$i" -gt 455 ]; then echo 'Home builder timed out. Release held.' >&2; exit 1; fi
+            if [ $((i%24)) -eq 0 ]; then echo "Waiting for the verified home image ($((i*5))s)"; fi
+            sleep 5
           done
-
-          docker exec "${container_name}" node -e '
-            const paths = [["/", "Photo comparison"], ["/upload", "cut-workspace"]];
-            Promise.all(paths.map(async ([path, marker]) => {
-              const res = await fetch("http://127.0.0.1:3000" + path);
-              if (!res.ok || !(await res.text()).includes(marker)) throw new Error("Failed release check for " + path);
-            })).catch(error => { console.error(error); process.exit(1); });
-          '
-
-      - name: Promote tested candidate to live
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          set -eu
-          short_sha="$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
-          registry_origin="http://${REGISTRY}"
-          manifest_file="$(mktemp)"
-          headers_file="$(mktemp)"
-
-          cleanup() {
-            rm -f "${manifest_file}" "${headers_file}"
+          node <<'NODE'
+          const fs = require("node:fs");
+          const result = JSON.parse(fs.readFileSync("/tmp/home-result.json", "utf8"));
+          if (result.sha !== process.env.GITHUB_SHA || result.project !== "bg" ||
+              result.run !== Number(process.env.GITHUB_RUN_NUMBER) || result.trial !== true) {
+            throw Error("Home build identity mismatch");
           }
-          trap cleanup EXIT
-
-          accept_header="application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json"
-          curl --fail --silent --show-error --location \
-            --dump-header "${headers_file}" \
-            --output "${manifest_file}" \
-            --header "Accept: ${accept_header}" \
-            "${registry_origin}/v2/${IMAGE_NAME}/manifests/${short_sha}"
-
-          content_type="$(awk -F': ' 'tolower($1) == "content-type" { gsub("\r", "", $2); print $2; exit }' "${headers_file}")"
-          if [ -z "${content_type}" ]; then
-            content_type="application/vnd.docker.distribution.manifest.v2+json"
-          fi
-
-          curl --fail --silent --show-error --location \
-            --request PUT \
-            --header "Content-Type: ${content_type}" \
-            --data-binary "@${manifest_file}" \
-            "${registry_origin}/v2/${IMAGE_NAME}/manifests/live"
-
-          candidate_digest="$(curl --fail --silent --show-error --head \
-            --header "Accept: ${accept_header}" \
-            "${registry_origin}/v2/${IMAGE_NAME}/manifests/${short_sha}" |
-            awk -F': ' 'tolower($1) == "docker-content-digest" { gsub("\r", "", $2); print $2; exit }')"
-          live_digest="$(curl --fail --silent --show-error --head \
-            --header "Accept: ${accept_header}" \
-            "${registry_origin}/v2/${IMAGE_NAME}/manifests/live" |
-            awk -F': ' 'tolower($1) == "docker-content-digest" { gsub("\r", "", $2); print $2; exit }')"
-
-          test -n "${candidate_digest}"
-          test "${candidate_digest}" = "${live_digest}"
-          echo "Promoted ${IMAGE_NAME}:${short_sha} to live (${live_digest})."
+          if (!["published", "held"].includes(result.state) || result.stage !== "complete") {
+            throw Error("Home image failed at " + result.stage + " (" + result.reason + ")");
+          }
+          if (result.trial && (result.state !== "held" || result.reason !== "private-pilot")) throw Error("Invalid pilot result");
+          for (const part of "app".split("|")) {
+            const image = result.images[part];
+            if (!image || !/^sha256:[0-9a-f]{64}$/.test(image.digest) || !(image.bytes > 0 && image.bytes <= 536870912)) throw Error("Invalid home receipt");
+            console.log("Verified " + part + " " + image.digest + " " + image.bytes + " bytes");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, part + "=" + image.digest + "\n");
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "published=" + (result.state === "published") + "\n");
+          if (result.state === "held") console.log("::warning::Home build verified. Publication held (" + result.reason + "). Current deployment unchanged.");
+          NODE
